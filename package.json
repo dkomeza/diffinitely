@@ -1,0 +1,30 @@
+{
+	"name": "diffinitely",
+	"version": "0.0.0",
+	"private": true,
+	"description": "A GitHub App that reviews pull requests with Claude",
+	"type": "module",
+	"packageManager": "pnpm@10.28.0",
+	"engines": {
+		"node": ">=26.0.0"
+	},
+	"scripts": {
+		"start": "node src/main.ts",
+		"dev": "node --watch --env-file-if-exists=.env src/main.ts",
+		"typecheck": "tsc",
+		"lint": "biome check",
+		"fix": "biome check --write",
+		"test": "vitest run",
+		"check": "pnpm typecheck && pnpm lint && pnpm test"
+	},
+	"dependencies": {
+		"pino": "10.4.0",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.11",
+		"@types/node": "26.6.12",
+		"typescript": "7.1.2",
+		"vitest": "5.1.2"
+	}
+}

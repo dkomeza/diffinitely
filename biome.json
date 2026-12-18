@@ -1,0 +1,74 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"ignoreUnknown": false
+	},
+	"formatter": {
+		"enabled": true
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"nursery": {
+				"noFloatingPromises": "error",
+				"noMisusedPromises": "error"
+			},
+			"style": {
+				"useImportType": "error",
+				"noNonNullAssertion": "error"
+			},
+			"suspicious": {
+				"noImportCycles": "error",
+				"noExplicitAny": "error"
+			}
+		}
+	},
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["src/engine/**", "src/repo-config/**", "src/events/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"node:*",
+											"pino",
+											"@octokit/*",
+											"@anthropic-ai/*",
+											"**/log.ts",
+											"**/env.ts",
+											"**/queue/**",
+											"**/github/**",
+											"**/claude/**",
+											"**/workspace/**",
+											"**/jobs/**"
+										],
+										"message": "Pure modules take their inputs as arguments and do no I/O. See AGENTS.md."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
+}
