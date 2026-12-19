@@ -111,7 +111,9 @@ function sessionOptions<T>(
 		persistSession: false,
 		outputFormat: {
 			type: "json_schema",
-			schema: z.toJSONSchema(req.schema),
+			// The CLI validates the schema with a validator that only knows
+			// draft-07, and rejects zod's default draft 2020-12 `$schema`.
+			schema: z.toJSONSchema(req.schema, { target: "draft-07" }),
 		},
 		abortController: controller,
 		env: claudeEnv(opts.oauthToken),
