@@ -88,7 +88,10 @@ describe("createRunner", () => {
 			strictMcpConfig: true,
 			persistSession: false,
 		});
-		expect(o?.outputFormat?.schema).toMatchObject({ type: "object" });
+		expect(o?.outputFormat?.schema).toMatchObject({
+			$schema: "http://json-schema.org/draft-07/schema#",
+			type: "object",
+		});
 		expect(o?.env?.CLAUDE_CODE_OAUTH_TOKEN).toBe("oauth-token");
 		expect(Object.keys(o?.env ?? {}).sort()).toEqual(
 			expect.not.arrayContaining(["GITHUB_PRIVATE_KEY"]),
