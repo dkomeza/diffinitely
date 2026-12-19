@@ -35,9 +35,12 @@ export class Scheduler {
 		this.#now = opts.now ?? Date.now;
 	}
 
-	/** Re-queues jobs a previous process left running, then starts work. */
+	/**
+	 * Re-queues jobs a previous process left running, minus superseded
+	 * reviews, then starts work.
+	 */
 	start(): void {
-		const requeued = this.#store.requeueRunning();
+		const requeued = this.#store.requeueRunning(this.#now());
 		if (requeued > 0)
 			this.#log.info({ requeued }, "re-queued jobs left running");
 		this.#pump();

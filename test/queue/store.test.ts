@@ -98,7 +98,7 @@ describe("JobStore", () => {
 			store.claimNext(limits, 2);
 			store.close();
 			store = new JobStore(path);
-			expect(store.requeueRunning()).toBe(1);
+			expect(store.requeueRunning(3)).toBe(1);
 			expect(store.get(id)).toMatchObject({ state: "queued", startedAt: null });
 			expect(store.claimNext(limits, 3)?.id).toBe(id);
 		} finally {
@@ -106,6 +106,25 @@ describe("JobStore", () => {
 			rmSync(dir, { recursive: true });
 			store = new JobStore(":memory:");
 		}
+	});
+
+	it("does not re-queue a running review a newer review superseded", () => {
+		// The process stopped after the newer review was queued but before
+		// the older one's abort was recorded.
+		store = new JobStore(":memory:");
+		const old = store.enqueue(review("o/a", 1), { now: 1 })?.id ?? 0;
+		store.claimNext(limits, 2);
+		const answer = store.enqueue(reply("o/a", 1), { now: 3 })?.id ?? 0;
+		store.claimNext(limits, 4);
+		const newer = store.enqueue(review("o/a", 1), { now: 5 });
+		expect(newer?.supersededRunning).toEqual([old]);
+		expect(store.requeueRunning(6)).toBe(1);
+		expect(store.get(old)).toMatchObject({
+			state: "superseded",
+			finishedAt: 6,
+		});
+		expect(store.get(answer)?.state).toBe("queued");
+		expect(store.get(newer?.id ?? 0)?.state).toBe("queued");
 	});
 
 	it("prunes old finished jobs only", () => {

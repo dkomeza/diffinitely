@@ -113,4 +113,21 @@ describe("Scheduler", () => {
 		new Scheduler(store, again.handler, { log: silent }).start();
 		expect(again.started).toEqual([id]);
 	});
+
+	it("does not run a superseded review again after a restart", async () => {
+		store = new JobStore(":memory:");
+		const h = controllable();
+		const one = { total: 1, perRepo: 1 };
+		const s = new Scheduler(store, h.handler, { log: silent, limits: one });
+		s.start();
+		const old = s.submit(review("o/a", 1)) ?? 0;
+		const newer = s.submit(review("o/a", 1)) ?? 0;
+		await s.stop();
+		expect(store.get(old)?.state).toBe("running");
+
+		const again = controllable();
+		new Scheduler(store, again.handler, { log: silent, limits: one }).start();
+		expect(again.started).toEqual([newer]);
+		expect(store.get(old)?.state).toBe("superseded");
+	});
 });

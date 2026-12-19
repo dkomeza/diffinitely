@@ -185,14 +185,29 @@ export class JobStore {
 			.run(outcome.state, outcome.error ?? null, now, id);
 	}
 
-	/** On start: jobs that were running when the process stopped run again. */
-	requeueRunning(): number {
-		const result = this.#db
-			.prepare(
-				"UPDATE jobs SET state = 'queued', started_at = NULL WHERE state = 'running'",
-			)
-			.run();
-		return Number(result.changes);
+	/**
+	 * On start: jobs that were running when the process stopped run again,
+	 * except reviews a newer review of the same PR has superseded.
+	 */
+	requeueRunning(now: number): number {
+		return this.#tx(() => {
+			this.#db
+				.prepare(
+					`UPDATE jobs SET state = 'superseded', finished_at = ?
+					WHERE state = 'running' AND kind = 'review' AND EXISTS (
+						SELECT 1 FROM jobs AS newer
+						WHERE newer.kind = 'review' AND newer.repo = jobs.repo
+							AND newer.pr = jobs.pr AND newer.id > jobs.id
+					)`,
+				)
+				.run(now);
+			const result = this.#db
+				.prepare(
+					"UPDATE jobs SET state = 'queued', started_at = NULL WHERE state = 'running'",
+				)
+				.run();
+			return Number(result.changes);
+		});
 	}
 
 	get(id: number): StoredJob | undefined {
