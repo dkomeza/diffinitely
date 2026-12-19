@@ -54,6 +54,15 @@ describe("lastReviewedHead", () => {
 		expect(lastReviewedHead([], "blocking")).toBeUndefined();
 	});
 
+	it("ignores a pending review that was never published", () => {
+		const reviews = [
+			review({ head: "a" }),
+			review({ head: "b" }, { state: "PENDING" }, "draft notes"),
+		];
+		expect(lastReviewedHead(reviews, "blocking")).toBe("a");
+		expect(earlierNotes(reviews, () => true)).not.toContain("draft notes");
+	});
+
 	it("needs a review with the same blockOn before a follow-up", () => {
 		const normal = review({ head: "a" });
 		const strict = review({ head: "b", blockOn: "should-fix" });

@@ -26,7 +26,9 @@ export function lastReviewedHead(
 	blockOn: BlockOn,
 ): string | undefined {
 	for (let i = reviews.length - 1; i >= 0; i--) {
-		const mark = readReviewMark(reviews[i]?.body ?? "");
+		const review = reviews[i];
+		if (review === undefined || review.state === "PENDING") continue;
+		const mark = readReviewMark(review.body);
 		if (mark === undefined || mark.incomplete || mark.blockOn !== blockOn) {
 			continue;
 		}
@@ -48,6 +50,7 @@ export function earlierNotes(
 ): string {
 	const parts: string[] = [];
 	for (const r of reviews) {
+		if (r.state === "PENDING") continue;
 		const notes = readNotes(r.body);
 		const head = readReviewMark(r.body)?.head ?? "";
 		if (notes !== "" && keep(head)) {
