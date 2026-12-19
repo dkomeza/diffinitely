@@ -9,8 +9,17 @@ tunes it with a `.diffinitely.yml` on its default branch.
 It is the successor of the Actions-based reviewer in CycleIQ/bldc
 (`.github/ai-review/`) and runs as one Node process on a home server.
 
-**Status:** being built. This is the scaffold; the service does nothing yet
-beyond validating its configuration.
+**Status:** being built. The review engine, repo config, event routing,
+job queue and webhook intake exist as modules; `main.ts` wires them up once
+the review jobs land.
+
+## Endpoints
+
+- `POST /webhook`: GitHub deliveries, checked against `GITHUB_WEBHOOK_SECRET`
+  (`x-hub-signature-256`). Answers 202 at once and handles the event after.
+  The App's webhook URL points here; this is the only path the reverse proxy
+  needs to expose without auth.
+- `GET /healthz`: 200 `ok` while the process is up.
 
 ## Develop
 
