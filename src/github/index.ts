@@ -3,6 +3,13 @@
 export { createGitHubApp, type GitHubApp, type Octokit } from "./app.ts";
 export { createIntake } from "./intake.ts";
 export {
+	CHECK_NAME,
+	type CheckConclusion,
+	PrClient,
+	type PullInfo,
+	type ReviewRecord,
+} from "./pr.ts";
+export {
 	type ConfigLookup,
 	fetchPermission,
 	fetchRepoConfig,
