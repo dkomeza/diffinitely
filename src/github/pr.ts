@@ -30,14 +30,31 @@ export type ReviewRecord = PriorReview & { id: number; author: string | null };
 
 export type CheckConclusion = "success" | "failure" | "neutral" | "cancelled";
 
+const pageInfo = z.object({
+	hasNextPage: z.boolean(),
+	endCursor: z.string().nullable(),
+});
+
+const commentsPage = z.object({
+	pageInfo,
+	nodes: z.array(
+		z.object({
+			databaseId: z.number(),
+			author: z.object({ login: z.string() }).nullable(),
+			body: z.string(),
+		}),
+	),
+});
+
+const moreCommentsResponse = z.object({
+	node: z.object({ comments: commentsPage }),
+});
+
 const threadsResponse = z.object({
 	repository: z.object({
 		pullRequest: z.object({
 			reviewThreads: z.object({
-				pageInfo: z.object({
-					hasNextPage: z.boolean(),
-					endCursor: z.string().nullable(),
-				}),
+				pageInfo,
 				nodes: z.array(
 					z.object({
 						id: z.string(),
@@ -46,15 +63,7 @@ const threadsResponse = z.object({
 						path: z.string(),
 						line: z.number().nullable(),
 						resolvedBy: z.object({ login: z.string() }).nullable(),
-						comments: z.object({
-							nodes: z.array(
-								z.object({
-									databaseId: z.number(),
-									author: z.object({ login: z.string() }).nullable(),
-									body: z.string(),
-								}),
-							),
-						}),
+						comments: commentsPage,
 					}),
 				),
 			}),
@@ -66,6 +75,15 @@ type ThreadsPage = z.infer<
 	typeof threadsResponse
 >["repository"]["pullRequest"]["reviewThreads"];
 
+const COMMENTS =
+	"pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body }";
+
+const MORE_COMMENTS_QUERY = `query($id: ID!, $after: String) {
+  node(id: $id) {
+    ... on PullRequestReviewThread { comments(first: 100, after: $after) { ${COMMENTS} } }
+  }
+}`;
+
 const THREADS_QUERY = `query($owner: String!, $name: String!, $pr: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $pr) {
@@ -74,7 +92,7 @@ const THREADS_QUERY = `query($owner: String!, $name: String!, $pr: Int!, $after:
         nodes {
           id isResolved isOutdated path line
           resolvedBy { login }
-          comments(first: 100) { nodes { databaseId author { login } body } }
+          comments(first: 100) { ${COMMENTS} }
         }
       }
     }
@@ -191,8 +209,20 @@ export class PrClient {
 			});
 			const page: ThreadsPage =
 				threadsResponse.parse(raw).repository.pullRequest.reviewThreads;
-			for (const t of page.nodes)
-				out.push({ ...t, comments: t.comments.nodes });
+			for (const t of page.nodes) {
+				const comments = [...t.comments.nodes];
+				let more = t.comments.pageInfo;
+				while (more.hasNextPage) {
+					const next: unknown = await this.#octokit.graphql(
+						MORE_COMMENTS_QUERY,
+						{ id: t.id, after: more.endCursor },
+					);
+					const c = moreCommentsResponse.parse(next).node.comments;
+					comments.push(...c.nodes);
+					more = c.pageInfo;
+				}
+				out.push({ ...t, comments });
+			}
 			after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
 		} while (after !== null);
 		return out;
