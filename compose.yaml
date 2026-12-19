@@ -1,0 +1,30 @@
+# Example for the home lab. Copy next to a .env (see .env.example) and the
+# App's private key, then `docker compose up -d`. See docs/deploy.md.
+services:
+  diffinitely:
+    image: ghcr.io/dkomeza/diffinitely:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GITHUB_PRIVATE_KEY_FILE: /run/secrets/github-app.pem
+    volumes:
+      - diffinitely-data:/data
+      - ./github-app.pem:/run/secrets/github-app.pem:ro
+    ports:
+      # Only the reverse proxy should reach it.
+      - "127.0.0.1:3000:3000"
+    stop_grace_period: 30s
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+
+  watchtower:
+    image: ghcr.io/nicholas-fedor/watchtower:1
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Updates only containers labelled above, every 5 minutes, and removes
+    # the old image.
+    command: --label-enable --interval 300 --cleanup
+
+volumes:
+  diffinitely-data:
