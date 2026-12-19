@@ -25,7 +25,11 @@ const pullJson = {
 	labels: [{ name: "safety" }],
 };
 
-function thread(id: string, comments: { id: number; body: string }[]) {
+function thread(
+	id: string,
+	comments: { id: number; body: string }[],
+	next: string | null = null,
+) {
 	return {
 		id,
 		isResolved: false,
@@ -34,6 +38,7 @@ function thread(id: string, comments: { id: number; body: string }[]) {
 		line: 3,
 		resolvedBy: null,
 		comments: {
+			pageInfo: { hasNextPage: next !== null, endCursor: next },
 			nodes: comments.map((c) => ({
 				databaseId: c.id,
 				author: { login: "diffinitely" },
@@ -156,6 +161,39 @@ describe("PrClient reads", () => {
 				(c.body as { variables: { after: string | null } }).variables.after,
 		);
 		expect(vars).toEqual([null, "c1"]);
+	});
+
+	it("pages through the comments of a long thread", async () => {
+		const long = thread("T1", [{ id: 1, body: "first" }], "k1");
+		const more = (id: number, next: string | null) => ({
+			status: 200,
+			json: {
+				data: {
+					node: {
+						comments: {
+							pageInfo: { hasNextPage: next !== null, endCursor: next },
+							nodes: [{ databaseId: id, author: null, body: `c${id}` }],
+						},
+					},
+				},
+			},
+		});
+		const { pr, calls } = client({
+			"POST /graphql": [
+				threadsPage([long], null),
+				more(2, "k2"),
+				more(3, null),
+			],
+		});
+		const [t] = await pr.threads();
+		expect(t?.comments.map((c) => c.databaseId)).toEqual([1, 2, 3]);
+		const vars = calls.map(
+			(c) => (c.body as { variables: Record<string, unknown> }).variables,
+		);
+		expect(vars.slice(1)).toEqual([
+			{ id: "T1", after: "k1" },
+			{ id: "T1", after: "k2" },
+		]);
 	});
 
 	it("rejects a thread response of the wrong shape", async () => {
