@@ -6,6 +6,10 @@ session on a checkout of the PR, and posts the review (Approve or Request
 changes), inline findings and a `diffinitely` check run. Each repository
 tunes it with a `.diffinitely.yml` on its default branch.
 
+The check reports whether the review finished. Both approvals and requests
+for changes pass the check. Failed or capped runs fail it, and cancelled
+runs show as cancelled.
+
 It is the successor of the Actions-based reviewer in CycleIQ/bldc
 (`.github/ai-review/`) and runs as one Node process on a home server.
 

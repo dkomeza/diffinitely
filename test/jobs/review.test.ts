@@ -116,7 +116,8 @@ describe("review job", () => {
 		expect(second?.comments).toEqual([]);
 		expect(second?.event).toBe("REQUEST_CHANGES");
 		expect(h.pr.named("finishCheck")[0]?.[1]).toMatchObject({
-			conclusion: "failure",
+			conclusion: "success",
+			title: "Changes requested",
 		});
 	});
 
@@ -299,10 +300,24 @@ describe("review job", () => {
 			expect(review?.event).toBe("COMMENT");
 			expect(readReviewMark(review?.body ?? "")?.incomplete).toBe(true);
 			expect(h.pr.named("finishCheck")[0]?.[1]).toMatchObject({
-				conclusion: "neutral",
+				conclusion: "failure",
+				title: "Review incomplete",
 			});
 			expect(h.disposed()).toBe(true);
 		}
+	});
+
+	it("fails the check if checkout fails before the review starts", async () => {
+		const h = harness();
+		h.deps.workspace = async () => {
+			throw new Error("checkout failed");
+		};
+		await expect(run(h)).rejects.toThrow("checkout failed");
+		expect(h.pr.named("finishCheck")[0]?.[1]).toMatchObject({
+			conclusion: "failure",
+			title: "Review failed",
+		});
+		expect(reviews(h)).toHaveLength(0);
 	});
 
 	it("closes the check run and cleans up when the job is aborted", async () => {
