@@ -9,7 +9,7 @@ tunes it with a `.diffinitely.yml` on its default branch.
 It is the successor of the Actions-based reviewer in CycleIQ/bldc
 (`.github/ai-review/`) and runs as one Node process on a home server.
 
-**Status:** v1 complete, not yet deployed. Deploying and releasing:
+**Status:** v1 deployed on the home lab. Deploying and releasing:
 [`docs/deploy.md`](docs/deploy.md).
 
 ## Endpoints
