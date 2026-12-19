@@ -12,6 +12,12 @@ export {
 	scopeFindings,
 } from "./findings.ts";
 export {
+	approvalAfterDiscussion,
+	earlierNotes,
+	lastReviewedHead,
+	type PriorReview,
+} from "./history.ts";
+export {
 	type FindingMark,
 	findingMark,
 	MAX_NOTES_CHARS,
@@ -36,6 +42,19 @@ export {
 	type Severity,
 } from "./output.ts";
 export { redact } from "./redact.ts";
+export {
+	approvedAfterDiscussionBody,
+	incompleteBody,
+	type ReviewEvent,
+} from "./render.ts";
+export {
+	decide,
+	type InlineComment,
+	type PlanReviewInput,
+	planReview,
+	type ReviewPlan,
+	threadsToResolve,
+} from "./review.ts";
 export {
 	ownThreads,
 	type RawThread,
