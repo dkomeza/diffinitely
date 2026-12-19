@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { unquotePath } from "../../src/engine/diff.ts";
-import { commentableLines } from "../../src/engine/index.ts";
+import { commentableLines, filterDiff } from "../../src/engine/index.ts";
 import { DIFF, WALK } from "./fixtures.ts";
 
 const keys = (m: Map<number, number> | undefined) =>
@@ -60,5 +60,53 @@ describe("quoted paths", () => {
 		expect(unquotePath('"b/a\\tb\\"c\\\\d.txt"')).toBe('b/a\tb"c\\d.txt');
 		expect(unquotePath("b/plain.ts")).toBe("b/plain.ts");
 		expect(unquotePath('"b/\\360\\237\\232\\262.md"')).toBe("b/🚲.md");
+	});
+});
+
+describe("filterDiff", () => {
+	const diff = [
+		"diff --git a/src/a.ts b/src/a.ts",
+		"--- a/src/a.ts",
+		"+++ b/src/a.ts",
+		"@@ -1 +1 @@",
+		"-old",
+		"+new",
+		"diff --git a/lib/gen.js b/lib/gen.js",
+		"--- a/lib/gen.js",
+		"+++ b/lib/gen.js",
+		"@@ -1 +1 @@",
+		"+generated",
+		"diff --git a/lib/gone.js b/lib/gone.js",
+		"deleted file mode 100644",
+		"--- a/lib/gone.js",
+		"+++ /dev/null",
+		"@@ -1 +0,0 @@",
+		"-x",
+		"diff --git a/img/logo.png b/img/logo.png",
+		"Binary files a/img/logo.png and b/img/logo.png differ",
+		"",
+	].join("\n");
+
+	it("drops the sections of rejected files and keeps the rest intact", () => {
+		const out = filterDiff(
+			diff,
+			(p) => !p.startsWith("lib/") && !p.endsWith(".png"),
+		);
+		expect(out).toBe(
+			[
+				"diff --git a/src/a.ts b/src/a.ts",
+				"--- a/src/a.ts",
+				"+++ b/src/a.ts",
+				"@@ -1 +1 @@",
+				"-old",
+				"+new",
+				"",
+			].join("\n"),
+		);
+	});
+
+	it("keeps everything when nothing is rejected, and handles an empty diff", () => {
+		expect(filterDiff(diff, () => true)).toBe(diff);
+		expect(filterDiff("", () => false)).toBe("");
 	});
 });

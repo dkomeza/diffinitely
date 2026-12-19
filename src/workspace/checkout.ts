@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
@@ -81,9 +81,12 @@ export async function createWorkspace(opts: Options): Promise<Workspace> {
 		context,
 		async writeContext(files) {
 			for (const [name, text] of Object.entries(files)) {
-				if (!CONTEXT_NAME.test(name))
+				const parts = name.split("/");
+				if (!parts.every((p) => CONTEXT_NAME.test(p)))
 					throw new Error(`bad context file name: ${name}`);
-				await writeFile(join(context, name), text);
+				const path = join(context, ...parts);
+				await mkdir(dirname(path), { recursive: true });
+				await writeFile(path, text);
 			}
 		},
 		async dispose() {

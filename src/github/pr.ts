@@ -230,7 +230,7 @@ export class PrClient {
 
 	async createReview(review: {
 		commitId: string;
-		event: ReviewEvent;
+		event: ReviewEvent | "COMMENT";
 		body: string;
 		comments: InlineComment[];
 	}): Promise<number> {
