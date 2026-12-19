@@ -34,9 +34,18 @@ export function parseRepoConfig(text: string): ParseResult {
 			}),
 		};
 	}
-	const value: unknown = doc.toJS() ?? {};
 	if (doc.contents !== null && !isMap(doc.contents)) {
 		return { ok: false, errors: ["the file must be a mapping of settings"] };
+	}
+	let value: unknown;
+	try {
+		// Aliases are resolved here, so an unknown or runaway alias throws.
+		value = doc.toJS({ maxAliasCount: 100 }) ?? {};
+	} catch (e) {
+		return {
+			ok: false,
+			errors: [`invalid YAML: ${e instanceof Error ? e.message : String(e)}`],
+		};
 	}
 	const parsed = repoConfigSchema.safeParse(value, { reportInput: false });
 	if (parsed.success) return { ok: true, config: parsed.data };

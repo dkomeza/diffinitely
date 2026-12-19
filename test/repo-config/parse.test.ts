@@ -80,6 +80,17 @@ describe("parseRepoConfig", () => {
 		);
 	});
 
+	it("returns an error for an unknown or runaway alias", () => {
+		expect(errors("instructions: *missing\n")[0]).toMatch(/^invalid YAML: /);
+		// Each level repeats the previous one ten times: 10^10 nodes if expanded.
+		const names = "abcdefghij".split("");
+		const bomb = names.map((n, i) => {
+			const item = i === 0 ? "x" : `*${names[i - 1]}`;
+			return `${n}: &${n} [${Array(10).fill(item).join(", ")}]`;
+		});
+		expect(errors(`${bomb.join("\n")}\n`)[0]).toMatch(/^invalid YAML: /);
+	});
+
 	it("rejects a file that isn't a mapping", () => {
 		expect(errors("- a\n- b\n")).toEqual([
 			"the file must be a mapping of settings",
