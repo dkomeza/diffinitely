@@ -18,6 +18,9 @@
 		"check": "pnpm typecheck && pnpm lint && pnpm test"
 	},
 	"dependencies": {
+		"@octokit/auth-app": "8.3.1",
+		"@octokit/rest": "22.0.1",
+		"@octokit/webhooks-methods": "6.0.0",
 		"picomatch": "4.0.7",
 		"pino": "10.4.0",
 		"yaml": "2.9.1",
