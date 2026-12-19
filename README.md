@@ -28,7 +28,10 @@ TypeScript runs directly on Node (type stripping); there is no build step.
 
 ## Configuration
 
-Environment variables, validated at start (see `src/env.ts` and
+Per-repository settings live in `.diffinitely.yml`: see
+[`docs/configuration.md`](docs/configuration.md).
+
+Service settings are environment variables, validated at start (see `src/env.ts` and
 `.env.example`):
 
 | Variable                                          | Required    | Default           | What                                                           |
