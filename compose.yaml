@@ -16,15 +16,19 @@ services:
     stop_grace_period: 30s
     labels:
       com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.scope: diffinitely
 
   watchtower:
     image: ghcr.io/nicholas-fedor/watchtower:1
     restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      com.centurylinklabs.watchtower.scope: diffinitely
     # Updates only containers labelled above, every 5 minutes, and removes
-    # the old image.
-    command: --label-enable --interval 300 --cleanup
+    # the old image. The scope keeps it from touching, or removing, any other
+    # Watchtower on the host: an unscoped one deletes the others at start.
+    command: --label-enable --scope diffinitely --interval 300 --cleanup
 
 volumes:
   diffinitely-data:

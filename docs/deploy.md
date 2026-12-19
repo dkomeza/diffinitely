@@ -42,18 +42,48 @@ only if that tag itself is re-pushed, which a release never does.
    CLAUDE_CODE_OAUTH_TOKEN=...
    ```
 
+   Make the key private: `chmod 600 github-app.pem`, owned by uid 1000.
    Then `docker compose up -d`. `docker compose logs -f diffinitely` shows
-   one JSON line per event and job; the first lines say `listening`.
-4. **Image access**: the GHCR package starts private. Either make it public
-   (package settings > Change visibility), or run
-   `docker login ghcr.io` on the home lab with a token that has
-   `read:packages`, so both Compose and Watchtower can pull.
-5. **Pangolin**: add a resource for the container's port 3000. GitHub
-   can't sign in to Pangolin, so add a bypass rule for the path `/webhook`
-   only. Every delivery is checked against the webhook secret, and nothing
-   else is exposed. `/healthz` can stay behind auth.
-6. **Check**: the App's Advanced tab lists recent deliveries; the ping
-   should show 202. Then open a test PR.
+   one JSON line per event and job; the first lines say `starting`, then
+   `listening`.
+
+   Watchtower runs with `--scope diffinitely`. Keep the scope: an unscoped
+   Watchtower deletes every other Watchtower container on the host when it
+   starts, including ones that belong to other stacks.
+4. **Image access**: the GHCR package starts private. Make it public
+   (package settings > Change visibility); the image holds no secrets.
+   `docker login ghcr.io` on the host is not enough to keep it private:
+   Compose would pull, but Watchtower runs in its own container and never
+   reads the host's `~/.docker/config.json`. To keep it private, log in
+   with a token that has `read:packages` and mount the login into
+   Watchtower:
+
+   ```yaml
+   watchtower:
+     volumes:
+       - /var/run/docker.sock:/var/run/docker.sock
+       - ~/.docker/config.json:/config.json:ro
+     environment:
+       DOCKER_CONFIG: /
+   ```
+5. **Pangolin**: the service listens on `127.0.0.1:3000`, which a site
+   running on the host (`pangolin up site`, or Newt installed on the host)
+   reaches as `localhost:3000`. If Newt runs as a Docker container instead,
+   it can't see the host's localhost: put `diffinitely` on Newt's network
+   (an `external` network in `compose.yaml`) and target `diffinitely:3000`.
+
+   GitHub can't sign in to Pangolin, so the webhook must be public. Give
+   the resource one target, match path `/webhook` (Exact), to
+   `http://localhost:3000`, and turn the resource's authentication off.
+   Only `/webhook` is routed; every other path, `/healthz` included, gets
+   a 404 from Pangolin. Every delivery is checked against the webhook
+   secret. With auth still on, GitHub's deliveries get Pangolin's
+   `401 Unauthorized`; the app's own answer to a bad signature is
+   `401 bad signature`.
+6. **Check**: `curl -X POST https://<host>/webhook` should answer
+   `bad signature`. The App's Advanced tab lists recent deliveries; the
+   ping should show 202 (the app logs nothing for it at `info`). Then
+   open a test PR.
 
 ## Operating
 
