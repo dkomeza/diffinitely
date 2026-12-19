@@ -43,6 +43,7 @@ export async function runReview(
 		repo: job.repo.fullName,
 		pr: job.pr,
 	});
+	ctx.signal.throwIfAborted();
 	const api = deps.github.pr(job.repo, job.pr);
 	const info = await api.pull();
 	if (info.state !== "open" || info.draft)
@@ -53,13 +54,15 @@ export async function runReview(
 	const ours = (await api.reviews()).filter(
 		(r) => r.author !== null && sameLogin(r.author, deps.botLogin),
 	);
-	const incomplete = (blockOn: BlockOn, reason: string) =>
-		api.createReview({
+	const incomplete = (blockOn: BlockOn, reason: string) => {
+		ctx.signal.throwIfAborted();
+		return api.createReview({
 			commitId: head,
 			event: "COMMENT",
 			body: incompleteBody({ head, blockOn, reason, slug: deps.slug }),
 			comments: [],
 		});
+	};
 
 	const lookup = await deps.github.config(job.repo);
 	if (lookup.kind === "invalid") {
@@ -93,6 +96,7 @@ export async function runReview(
 			? lastReviewedHead(ours, settings.blockOn)
 			: undefined;
 	if (since === head) return skip(log, "nothing new since the last review");
+	ctx.signal.throwIfAborted();
 	const ignored = ignoredMatcher(settings.ignore);
 	const keep = (path: string) => !ignored(path);
 	const diff = filterDiff(await api.diff(), keep);
@@ -112,9 +116,11 @@ export async function runReview(
 		return;
 	}
 
+	ctx.signal.throwIfAborted();
 	const check = await api.startCheck(head);
 	let ws: Workspace | undefined;
 	try {
+		ctx.signal.throwIfAborted();
 		const token = await deps.github.token(job.repo.installationId);
 		ws = await deps.workspace({
 			jobId: ctx.jobId,
@@ -175,6 +181,7 @@ export async function runReview(
 			return;
 		}
 
+		ctx.signal.throwIfAborted();
 		const resolvedIds = new Set<string>();
 		for (const { thread, reason } of threadsToResolve(result.output, threads)) {
 			await api.replyInThread(thread.rootCommentId, `Resolved: ${reason}`);

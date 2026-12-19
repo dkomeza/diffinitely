@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Job, Permission } from "../../src/events/index.ts";
-import { createIntake } from "../../src/github/index.ts";
+import { type ConfigLookup, createIntake } from "../../src/github/index.ts";
 import { silent } from "./fakes.ts";
 
 const BOT = "diffinitely[bot]";
 
-function prEvent(user: { login: string; type: string }) {
+function prEvent(
+	user: { login: string; type: string },
+	extra: { action?: string; label?: { name: string } } = {},
+) {
 	return {
-		action: "opened",
+		action: extra.action ?? "opened",
+		...(extra.label === undefined ? {} : { label: extra.label }),
 		pull_request: {
 			number: 5,
 			draft: false,
@@ -22,7 +26,13 @@ function prEvent(user: { login: string; type: string }) {
 	};
 }
 
-function setup(opts: { permission?: Permission; trustedBots?: string[] } = {}) {
+function setup(
+	opts: {
+		permission?: Permission;
+		config?: ConfigLookup;
+		files?: string[];
+	} = {},
+) {
 	const submitted: { job: Job; deliveryId: string }[] = [];
 	const asked: string[] = [];
 	const seen = new Set<string>();
@@ -32,9 +42,13 @@ function setup(opts: { permission?: Permission; trustedBots?: string[] } = {}) {
 			asked.push(`permission ${login}`);
 			return opts.permission ?? "none";
 		},
-		trustedBotsOf: async () => {
-			asked.push("trusted bots");
-			return opts.trustedBots ?? [];
+		configOf: async () => {
+			asked.push("config");
+			return opts.config ?? { kind: "none" };
+		},
+		filesOf: async () => {
+			asked.push("files");
+			return opts.files ?? [];
 		},
 		submit: (job, deliveryId) => {
 			if (seen.has(deliveryId)) return undefined;
@@ -76,14 +90,20 @@ describe("createIntake", () => {
 	});
 
 	it("acts for a bot only when the repo trusts it, without asking its permission", async () => {
-		const trusted = setup({ trustedBots: ["cycleiq-spoke"] });
+		const trusted = setup({
+			config: {
+				kind: "ok",
+				path: ".diffinitely.yml",
+				config: { trusted_bots: ["cycleiq-spoke"] },
+			},
+		});
 		await trusted.intake({
 			id: "d1",
 			name: "pull_request",
 			payload: prEvent(spoke),
 		});
 		expect(trusted.submitted).toHaveLength(1);
-		expect(trusted.asked).toEqual(["trusted bots"]);
+		expect(trusted.asked).toEqual(["config"]);
 
 		const untrusted = setup({ permission: "admin" });
 		await untrusted.intake({
@@ -92,6 +112,100 @@ describe("createIntake", () => {
 			payload: prEvent(spoke),
 		});
 		expect(untrusted.submitted).toHaveLength(0);
+	});
+
+	it("skips labeled events that match no rule without queueing or superseding", async () => {
+		const config: ConfigLookup = {
+			kind: "ok",
+			path: ".diffinitely.yml",
+			config: {
+				trusted_bots: ["cycleiq-spoke"],
+				rules: [{ when: { label: "safety" }, effort: "max" }],
+			},
+		};
+		const botRun = setup({ config });
+		await botRun.intake({
+			id: "d1",
+			name: "pull_request",
+			payload: prEvent(spoke, {
+				action: "labeled",
+				label: { name: "esc-app" },
+			}),
+		});
+		expect(botRun.submitted).toHaveLength(0);
+		// Reuses the config lookup from the trusted_bots check.
+		expect(botRun.asked).toEqual(["config"]);
+
+		await botRun.intake({
+			id: "d2",
+			name: "pull_request",
+			payload: prEvent(spoke, {
+				action: "labeled",
+				label: { name: "safety" },
+			}),
+		});
+		expect(botRun.submitted).toHaveLength(1);
+		expect(botRun.asked).toEqual(["config", "config"]);
+
+		const unavailable: ConfigLookup[] = [
+			{ kind: "none" },
+			{ kind: "invalid", path: ".diffinitely.yml", errors: ["bad"] },
+		];
+		for (const bad of unavailable) {
+			const human = setup({ permission: "write", config: bad });
+			await human.intake({
+				id: "d3",
+				name: "pull_request",
+				payload: prEvent(person, {
+					action: "labeled",
+					label: { name: "safety" },
+				}),
+			});
+			expect(human.submitted).toHaveLength(0);
+		}
+	});
+
+	it("checks PR files for labeled events only when the label rule also filters on paths", async () => {
+		const config: ConfigLookup = {
+			kind: "ok",
+			path: ".diffinitely.yml",
+			config: {
+				rules: [
+					{ when: { label: "safety", paths: ["motor/**"] }, effort: "max" },
+				],
+			},
+		};
+		const miss = setup({
+			permission: "write",
+			config,
+			files: ["docs/readme.md"],
+		});
+		await miss.intake({
+			id: "d1",
+			name: "pull_request",
+			payload: prEvent(person, {
+				action: "labeled",
+				label: { name: "safety" },
+			}),
+		});
+		expect(miss.submitted).toHaveLength(0);
+		expect(miss.asked).toEqual(["permission dkomeza", "config", "files"]);
+
+		const hit = setup({
+			permission: "write",
+			config,
+			files: ["motor/foc.c"],
+		});
+		await hit.intake({
+			id: "d2",
+			name: "pull_request",
+			payload: prEvent(person, {
+				action: "labeled",
+				label: { name: "safety" },
+			}),
+		});
+		expect(hit.submitted).toHaveLength(1);
+		expect(hit.asked).toEqual(["permission dkomeza", "config", "files"]);
 	});
 
 	it("skips events that route to nothing without any API call", async () => {
@@ -113,7 +227,8 @@ describe("createIntake", () => {
 			permissionOf: async () => {
 				throw new Error("rate limited");
 			},
-			trustedBotsOf: async () => [],
+			configOf: async () => ({ kind: "none" }),
+			filesOf: async () => [],
 			submit: () => 1,
 			log: silent,
 		});
