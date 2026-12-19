@@ -22,7 +22,7 @@ It is the successor of the Actions-based reviewer in CycleIQ/bldc
 
 ## Develop
 
-Needs Node 26 (`.node-version`) and pnpm 10 (`corepack enable`).
+Needs Node 26 (`.node-version`) and pnpm 10 (`npm install -g pnpm@10`; Node 26 has no corepack).
 
 ```sh
 pnpm install

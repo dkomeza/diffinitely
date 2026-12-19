@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
 FROM node:26-slim AS deps
 WORKDIR /app
-RUN corepack enable
 COPY package.json pnpm-lock.yaml .npmrc ./
+# Node 25+ ships without corepack: install the pnpm that package.json pins.
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
 RUN pnpm install --frozen-lockfile --prod
 
 FROM node:26-slim
