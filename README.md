@@ -16,6 +16,10 @@ It is the successor of the Actions-based reviewer in CycleIQ/bldc
 **Status:** v1 deployed on the home lab. Deploying and releasing:
 [`docs/deploy.md`](docs/deploy.md).
 
+[What should we do with the time AI saves us?](docs/ai-development-stack.md)
+records the design discussion about Diffinitely's role in a wider development
+workflow, from product intent to tests and review.
+
 ## Endpoints
 
 - `POST /webhook`: GitHub deliveries, checked against `GITHUB_WEBHOOK_SECRET`
