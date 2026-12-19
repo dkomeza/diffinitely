@@ -9,9 +9,8 @@ tunes it with a `.diffinitely.yml` on its default branch.
 It is the successor of the Actions-based reviewer in CycleIQ/bldc
 (`.github/ai-review/`) and runs as one Node process on a home server.
 
-**Status:** being built. The review engine, repo config, event routing,
-job queue and webhook intake exist as modules; `main.ts` wires them up once
-the review jobs land.
+**Status:** v1 complete, not yet deployed. Deploying and releasing:
+[`docs/deploy.md`](docs/deploy.md).
 
 ## Endpoints
 
@@ -23,7 +22,7 @@ the review jobs land.
 
 ## Develop
 
-Needs Node 26 (`.node-version`) and pnpm 10 (`corepack enable`).
+Needs Node 26 (`.node-version`) and pnpm 10 (`npm install -g pnpm@10`; Node 26 has no corepack).
 
 ```sh
 pnpm install

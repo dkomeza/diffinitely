@@ -18,6 +18,10 @@ pnpm fix          # formatting and safe lint fixes
 pnpm test -- test/env.test.ts   # one file
 ```
 
+Releases are `vX.Y.Z` tags: CI builds the image to GHCR and the home lab
+pulls it (`docs/deploy.md`). The image needs only `src/`, `prompts/` and the
+production dependencies; add new runtime folders to the `Dockerfile`.
+
 Node 26 runs the `.ts` sources directly; `tsc` (TypeScript 7) only type
 checks. So only erasable syntax is allowed (`erasableSyntaxOnly`): no
 `enum`, no `namespace`, no constructor parameter properties. Relative
@@ -39,7 +43,7 @@ src/
   workspace/    temporary checkouts and context files
   jobs/         review and reply jobs; the only module that uses all the others
 prompts/        prompt templates
-docs/           user docs (configuration.md: the .diffinitely.yml reference)
+docs/           user docs (configuration.md: .diffinitely.yml; deploy.md: releases and setup)
 test/           mirrors src/
 ```
 
