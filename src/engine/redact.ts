@@ -2,7 +2,8 @@ const SECRET_PATTERNS = [
 	/sk-ant-[A-Za-z0-9_-]{10,}/g,
 	/gh[pousr]_[A-Za-z0-9]{20,}/g,
 	/github_pat_[A-Za-z0-9_]{20,}/g,
-	/-----BEGIN [A-Z ]*PRIVATE KEY-----/g,
+	// The whole block; to the end of the text if its END line is missing.
+	/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$(?![\s\S]))/g,
 ];
 
 /**

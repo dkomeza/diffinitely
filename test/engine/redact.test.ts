@@ -21,3 +21,18 @@ describe("redact", () => {
 		expect(redact("the ghost token", ["the", ""])).toBe("the ghost token");
 	});
 });
+
+describe("redact private keys", () => {
+	it("removes the whole PEM block, not just its first line", () => {
+		const pem =
+			"-----BEGIN RSA PRIVATE KEY-----\nMIIEsecretmaterial\n-----END RSA PRIVATE KEY-----";
+		const out = redact(`before\n${pem}\nafter`, []);
+		expect(out).toBe("before\n[redacted]\nafter");
+	});
+
+	it("removes everything after a BEGIN line with no END", () => {
+		expect(redact("a -----BEGIN PRIVATE KEY-----\nMIIEsecret\nmore", [])).toBe(
+			"a [redacted]",
+		);
+	});
+});

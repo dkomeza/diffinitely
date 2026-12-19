@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { unquotePath } from "../../src/engine/diff.ts";
 import { commentableLines } from "../../src/engine/index.ts";
 import { DIFF, WALK } from "./fixtures.ts";
 
@@ -45,5 +46,19 @@ describe("commentableLines", () => {
 		const diff =
 			"diff --git a/a b.txt b/a b.txt\n--- a/a b.txt\n+++ b/a b.txt\n@@ -0,0 +1 @@\n+x\n";
 		expect(keys(commentableLines(diff).get("a b.txt"))).toEqual([1]);
+	});
+});
+
+describe("quoted paths", () => {
+	it("decodes git's quoting of non-ASCII and special characters", () => {
+		const diff =
+			'diff --git "a/caf\\303\\251.ts" "b/caf\\303\\251.ts"\n--- "a/caf\\303\\251.ts"\n+++ "b/caf\\303\\251.ts"\n@@ -0,0 +1 @@\n+x\n';
+		expect([...commentableLines(diff).keys()]).toEqual(["café.ts"]);
+	});
+
+	it("unquotes escapes and leaves plain paths alone", () => {
+		expect(unquotePath('"b/a\\tb\\"c\\\\d.txt"')).toBe('b/a\tb"c\\d.txt');
+		expect(unquotePath("b/plain.ts")).toBe("b/plain.ts");
+		expect(unquotePath('"b/\\360\\237\\232\\262.md"')).toBe("b/🚲.md");
 	});
 });

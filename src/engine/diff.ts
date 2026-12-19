@@ -25,7 +25,7 @@ export function commentableLines(
 		}
 		if (!inHunk && raw.startsWith("--- ")) continue;
 		if (raw.startsWith("+++ ") && !inHunk) {
-			const target = raw.slice(4).trim();
+			const target = unquotePath(raw.slice(4).trim());
 			if (target === "/dev/null") {
 				file = undefined;
 			} else {
@@ -51,4 +51,41 @@ export function commentableLines(
 		}
 	}
 	return result;
+}
+
+const ESCAPES: Record<string, number> = {
+	a: 7,
+	b: 8,
+	t: 9,
+	n: 10,
+	v: 11,
+	f: 12,
+	r: 13,
+	'"': 34,
+	"\\": 92,
+};
+
+/**
+ * Git quotes a path with special or non-ASCII characters
+ * (`"b/caf\303\251.ts"`): C escapes, with octal for each UTF-8 byte.
+ */
+export function unquotePath(path: string): string {
+	if (!(path.startsWith('"') && path.endsWith('"') && path.length >= 2)) {
+		return path;
+	}
+	const bytes: number[] = [];
+	const encoder = new TextEncoder();
+	const escapes = /\\([0-7]{3}|[\s\S])/g;
+	const inner = path.slice(1, -1);
+	let last = 0;
+	for (const m of inner.matchAll(escapes)) {
+		bytes.push(...encoder.encode(inner.slice(last, m.index)));
+		const e = m[1] ?? "";
+		bytes.push(
+			e.length === 3 ? Number.parseInt(e, 8) : (ESCAPES[e] ?? e.charCodeAt(0)),
+		);
+		last = m.index + m[0].length;
+	}
+	bytes.push(...encoder.encode(inner.slice(last)));
+	return new TextDecoder().decode(new Uint8Array(bytes));
 }
