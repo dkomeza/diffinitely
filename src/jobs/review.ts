@@ -22,6 +22,7 @@ import {
 	type RepoConfig,
 	resolveSettings,
 } from "../repo-config/index.ts";
+import type { Workspace } from "../workspace/index.ts";
 import type { JobContext, JobDeps, PrApi } from "./deps.ts";
 import { fill } from "./prompts.ts";
 
@@ -112,15 +113,16 @@ export async function runReview(
 	}
 
 	const check = await api.startCheck(head);
-	const token = await deps.github.token(job.repo.installationId);
-	const ws = await deps.workspace({
-		jobId: ctx.jobId,
-		repo: job.repo.fullName,
-		sha: head,
-		token,
-		signal: ctx.signal,
-	});
+	let ws: Workspace | undefined;
 	try {
+		const token = await deps.github.token(job.repo.installationId);
+		ws = await deps.workspace({
+			jobId: ctx.jobId,
+			repo: job.repo.fullName,
+			sha: head,
+			token,
+			signal: ctx.signal,
+		});
 		const context: Record<string, string> = {
 			"pr.json": JSON.stringify(info, null, 2),
 			"diff.patch": diff,
@@ -165,7 +167,7 @@ export async function runReview(
 					: `failed: ${result.reason}`;
 			await incomplete(settings.blockOn, reason);
 			await api.finishCheck(check, {
-				conclusion: "neutral",
+				conclusion: "failure",
 				title: "Review incomplete",
 				summary: `The review ${reason}. Nothing was approved.`,
 			});
@@ -191,7 +193,7 @@ export async function runReview(
 		});
 		await postReview(api, head, plan, log);
 		await api.finishCheck(check, {
-			conclusion: plan.event === "APPROVE" ? "success" : "failure",
+			conclusion: "success",
 			title: plan.event === "APPROVE" ? "Approved" : "Changes requested",
 			summary: `${result.output.summary}\n\n${result.output.verdictReason}`,
 		});
@@ -207,7 +209,7 @@ export async function runReview(
 	} catch (e) {
 		await api
 			.finishCheck(check, {
-				conclusion: ctx.signal.aborted ? "cancelled" : "neutral",
+				conclusion: ctx.signal.aborted ? "cancelled" : "failure",
 				title: ctx.signal.aborted ? "Review cancelled" : "Review failed",
 				summary: ctx.signal.aborted
 					? "A newer commit or a restart stopped this review."
@@ -218,7 +220,7 @@ export async function runReview(
 			);
 		throw e;
 	} finally {
-		await ws.dispose();
+		await ws?.dispose();
 	}
 }
 
