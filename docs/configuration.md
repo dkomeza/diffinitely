@@ -28,7 +28,7 @@ rules:
 | `instructions` | built-in             | top level, rules | review instructions: a path ending in `.md` or `.txt` with no spaces is read from the repo, anything else is used as text |
 | `block_on`     | `blocking`           | top level, rules | lowest severity that blocks approval: `blocking` or `should-fix`                                                          |
 | `model`        | `opus`               | top level, rules | `opus`, `sonnet`, `haiku` or a full `claude-...` id                                                                       |
-| `effort`       | `high`               | top level, rules | `low`, `medium`, `high`, `xhigh` or `max`                                                                                 |
+| `effort`       | `medium`             | top level, rules | `low`, `medium`, `high`, `xhigh` or `max`                                                                                 |
 | `caps`         | 80 turns, 30 minutes | top level, rules | `turns` (1 to 500) and `minutes` (1 to 120); a run that hits one doesn't approve                                          |
 | `context`      | none                 | top level        | files on the default branch Claude may read                                                                               |
 | `ignore`       | none                 | top level        | globs of changed files left out of the review                                                                             |

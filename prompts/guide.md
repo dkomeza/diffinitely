@@ -26,11 +26,11 @@ every claim against the checkout before you raise it.
 
 ## Severity
 
-| Severity | Means | Examples |
-| --- | --- | --- |
-| `blocking` | a defect in what this PR does, must change before merge | wrong results, a crash or unhandled error on a reachable path, data loss, a security hole, a race, a broken public contract, missing tests for new behaviour |
-| `should-fix` | a real problem in this PR, not harmful today | a missing input check, an error swallowed without a trace, needless work on a hot path, a test that misses an edge |
-| `nit` | small and optional | naming, comments, docs and wording, a tidier expression |
+| Severity     | Means                                                   | Examples                                                                                                                                                     |
+| ------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `blocking`   | a defect in what this PR does, must change before merge | wrong results, a crash or unhandled error on a reachable path, data loss, a security hole, a race, a broken public contract, missing tests for new behaviour |
+| `should-fix` | a real problem in this PR, not harmful today            | a missing input check, an error swallowed without a trace, needless work on a hot path, a test that misses an edge                                           |
+| `nit`        | small and optional                                      | naming, comments, docs and wording, a tidier expression                                                                                                      |
 
 Comments, docs and PR text are never more than `nit`. A repository can make
 `should-fix` block too, for some or all PRs; the review mode below says
