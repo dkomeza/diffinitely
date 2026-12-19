@@ -82,10 +82,8 @@ const intake = createIntake({
 	botLogin: app.botLogin,
 	permissionOf: (repo, login) =>
 		fetchPermission(client(repo.installationId), repo, login),
-	trustedBotsOf: async (repo) => {
-		const lookup = await fetchRepoConfig(client(repo.installationId), repo);
-		return lookup.kind === "ok" ? (lookup.config.trusted_bots ?? []) : [];
-	},
+	configOf: deps.github.config,
+	filesOf: (repo, pr) => deps.github.pr(repo, pr).files(),
 	submit: (job, deliveryId) => scheduler.submit(job, deliveryId),
 	log,
 });

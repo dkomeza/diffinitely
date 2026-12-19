@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	DEFAULTS,
 	ignoredMatcher,
+	labelTrigger,
 	parseRepoConfig,
 	type RepoConfig,
 	resolveSettings,
@@ -147,5 +148,38 @@ describe("ignoredMatcher", () => {
 		expect(ignored("build/fw.bin")).toBe(true);
 		expect(ignored("src/main.c")).toBe(false);
 		expect(ignoredMatcher([])("anything")).toBe(false);
+	});
+});
+
+describe("labelTrigger", () => {
+	it("returns no when config has no matching rule or reviews are disabled", () => {
+		expect(labelTrigger({}, "safety")).toBe("no");
+		const disabled = config(
+			"enabled: false\nrules:\n  - when: { label: safety }\n    effort: max\n",
+		);
+		expect(labelTrigger(disabled, "safety")).toBe("no");
+		const other = config(
+			"rules:\n  - when: { label: safety }\n    effort: max\n",
+		);
+		expect(labelTrigger(other, "esc-app")).toBe("no");
+		expect(labelTrigger(other, "safety")).toBe("yes");
+	});
+
+	it("asks for changed paths only when every matching label rule also filters on paths", () => {
+		const withPaths = config(
+			'rules:\n  - when: { label: safety, paths: ["motor/**"] }\n    effort: max\n',
+		);
+		expect(labelTrigger(withPaths, "safety")).toBe("paths");
+		expect(labelTrigger(withPaths, "safety", ["docs/a.md"])).toBe("no");
+		expect(labelTrigger(withPaths, "safety", ["motor/foc.c"])).toBe("yes");
+
+		const mixed = config(`
+rules:
+  - when: { label: safety, paths: ["motor/**"] }
+    effort: max
+  - when: { label: safety }
+    block_on: should-fix
+`);
+		expect(labelTrigger(mixed, "safety")).toBe("yes");
 	});
 });

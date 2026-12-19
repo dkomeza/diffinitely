@@ -347,4 +347,94 @@ describe("review job", () => {
 		expect(reviews(h)).toHaveLength(0);
 		expect(h.disposed()).toBe(true);
 	});
+
+	it("cancels the check run if the job is aborted during checkout", async () => {
+		const h = harness();
+		const ac = new AbortController();
+		h.deps.workspace = async () => {
+			ac.abort(new Error("superseded"));
+			throw new Error("superseded");
+		};
+		await expect(
+			createJobHandler(h.deps)(
+				{
+					id: 1,
+					job: job(),
+					state: "running",
+					createdAt: 0,
+					startedAt: 0,
+					finishedAt: null,
+					error: null,
+				},
+				ac.signal,
+			),
+		).rejects.toThrow("superseded");
+		expect(h.pr.named("startCheck")).toEqual([[HEAD]]);
+		expect(h.pr.named("finishCheck")[0]?.[1]).toMatchObject({
+			conclusion: "cancelled",
+			title: "Review cancelled",
+		});
+		expect(reviews(h)).toHaveLength(0);
+	});
+
+	it("does not open a check run if aborted before startCheck", async () => {
+		const h = harness();
+		const ac = new AbortController();
+		const origThreads = h.pr.threads.bind(h.pr);
+		h.pr.threads = async () => {
+			ac.abort(new Error("superseded"));
+			return origThreads();
+		};
+		await expect(
+			createJobHandler(h.deps)(
+				{
+					id: 1,
+					job: job(),
+					state: "running",
+					createdAt: 0,
+					startedAt: 0,
+					finishedAt: null,
+					error: null,
+				},
+				ac.signal,
+			),
+		).rejects.toThrow("superseded");
+		expect(h.pr.named("startCheck")).toEqual([]);
+		expect(h.pr.named("finishCheck")).toEqual([]);
+		expect(reviews(h)).toHaveLength(0);
+	});
+
+	it("cancels the check run immediately if aborted while startCheck is in flight", async () => {
+		const h = harness();
+		const ac = new AbortController();
+		const origStart = h.pr.startCheck.bind(h.pr);
+		h.pr.startCheck = async (headSha) => {
+			ac.abort(new Error("superseded"));
+			return origStart(headSha);
+		};
+		let checkoutCalled = false;
+		h.deps.workspace = async () => {
+			checkoutCalled = true;
+			throw new Error("should not reach checkout");
+		};
+		await expect(
+			createJobHandler(h.deps)(
+				{
+					id: 1,
+					job: job(),
+					state: "running",
+					createdAt: 0,
+					startedAt: 0,
+					finishedAt: null,
+					error: null,
+				},
+				ac.signal,
+			),
+		).rejects.toThrow("superseded");
+		expect(checkoutCalled).toBe(false);
+		expect(h.pr.named("startCheck")).toEqual([[HEAD]]);
+		expect(h.pr.named("finishCheck")[0]?.[1]).toMatchObject({
+			conclusion: "cancelled",
+		});
+	});
 });

@@ -9,6 +9,7 @@ export {
 	DEFAULTS,
 	type Instructions,
 	ignoredMatcher,
+	labelTrigger,
 	type ReviewSettings,
 	resolveSettings,
 	toInstructions,

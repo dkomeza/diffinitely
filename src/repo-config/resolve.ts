@@ -120,3 +120,23 @@ export function ignoredMatcher(
 	if (ignore.length === 0) return () => false;
 	return picomatch([...ignore], { dot: true });
 }
+
+/**
+ * Whether adding `label` matches a rule in `config`:
+ * - `"no"`: reviews are off, or no rule names this label.
+ * - `"yes"`: a rule matches this label (without needing paths, or with `changedPaths`).
+ * - `"paths"`: only rules that also filter on `paths` name this label; call
+ *   again with the PR's changed paths to decide.
+ */
+export function labelTrigger(
+	config: RepoConfig,
+	label: string,
+	changedPaths?: readonly string[],
+): "yes" | "no" | "paths" {
+	if (config.enabled === false) return "no";
+	const rules = (config.rules ?? []).filter((r) => r.when.label === label);
+	if (rules.length === 0) return "no";
+	if (rules.some((r) => r.when.paths === undefined)) return "yes";
+	if (changedPaths === undefined) return "paths";
+	return rules.some((r) => matches(r, [label], changedPaths)) ? "yes" : "no";
+}
