@@ -89,3 +89,38 @@ export function unquotePath(path: string): string {
 	bytes.push(...encoder.encode(inner.slice(last)));
 	return new TextDecoder().decode(new Uint8Array(bytes));
 }
+
+/**
+ * The diff without the files `keep` rejects. A file is kept if either of
+ * its names is: a rename into an ignored path still shows where it came from.
+ */
+export function filterDiff(
+	diff: string,
+	keep: (path: string) => boolean,
+): string {
+	const sections = diff.split(/^(?=diff --git )/m);
+	return sections
+		.filter((section) => {
+			if (!section.startsWith("diff --git ")) return true;
+			const paths = sectionPaths(section);
+			return paths.length === 0 || paths.some(keep);
+		})
+		.join("");
+}
+
+function sectionPaths(section: string): string[] {
+	const paths: string[] = [];
+	for (const line of section.split("\n")) {
+		if (HUNK.test(line)) break;
+		const m = /^(?:---|\+\+\+) (.*)$/.exec(line);
+		if (m?.[1] === undefined) continue;
+		const target = unquotePath(m[1].trim());
+		if (target !== "/dev/null") paths.push(target.replace(/^[ab]\//, ""));
+	}
+	if (paths.length === 0) {
+		// Binary and mode-only changes have no ---/+++ lines.
+		const header = /^diff --git a\/.* b\/(.*)$/m.exec(section);
+		if (header?.[1] !== undefined) paths.push(header[1]);
+	}
+	return paths;
+}

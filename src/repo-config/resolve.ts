@@ -4,7 +4,7 @@ import type { Effort, RepoConfig, Rule } from "./schema.ts";
 
 export const DEFAULTS = {
 	model: "opus",
-	effort: "high",
+	effort: "medium",
 	blockOn: "blocking",
 	caps: { turns: 80, minutes: 30 },
 } as const satisfies {

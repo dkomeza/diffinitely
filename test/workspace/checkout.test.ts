@@ -91,8 +91,11 @@ describe("createWorkspace", () => {
 	it("writes context files beside the checkout and refuses odd names", async () => {
 		const ws = await createWorkspace(options({ jobId: 3 }));
 		try {
-			await ws.writeContext({ "diff.patch": "+x\n", "pr.json": "{}" });
+			await ws.writeContext({ "diff.patch": "+x\n", "repo/docs/a.md": "doc" });
 			expect(readFileSync(join(ws.context, "diff.patch"), "utf8")).toBe("+x\n");
+			expect(
+				readFileSync(join(ws.context, "repo", "docs", "a.md"), "utf8"),
+			).toBe("doc");
 			await expect(ws.writeContext({ "../escape": "x" })).rejects.toThrow(
 				"bad context file name",
 			);
