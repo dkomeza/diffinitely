@@ -16,9 +16,10 @@ It is the successor of the Actions-based reviewer in CycleIQ/bldc
 **Status:** v1 deployed on the home lab. Deploying and releasing:
 [`docs/deploy.md`](docs/deploy.md).
 
-[What should we do with the time AI saves us?](docs/ai-development-stack.md)
-records the design discussion about Diffinitely's role in a wider development
-workflow, from product intent to tests and review.
+The design notes on Diffinitely's role in a wider AI-assisted development
+workflow now live in [dkomeza/craft](https://github.com/dkomeza/craft)
+([What should we do with the time AI saves us?](https://github.com/dkomeza/craft/blob/main/docs/ai-development-stack.md)
+and [Portable development workflows](https://github.com/dkomeza/craft/blob/main/docs/portable-development-workflows.md)).
 
 ## Endpoints
 
