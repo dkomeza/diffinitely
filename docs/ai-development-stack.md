@@ -5,6 +5,9 @@ reviewer is the first working part of the development stack we want to
 build. This is a record of our reasoning and open questions. The engineering
 manifesto, agent instructions and implementation plan are still to come._
 
+See [Portable development workflows](portable-development-workflows.md)
+for a follow-up on sharing skills and coordinating work across sessions.
+
 We started with a complaint about code review. Diffinitely finds real bugs,
 but reviews take time, cost money and often send us chasing unlikely edge
 cases while more consequential defects slip through. We ended up asking a
