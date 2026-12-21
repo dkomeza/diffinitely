@@ -43,7 +43,7 @@ src/
   workspace/    temporary checkouts and context files
   jobs/         review and reply jobs; the only module that uses all the others
 prompts/        prompt templates
-docs/           user docs (configuration.md: .diffinitely.yml; deploy.md: releases and setup)
+docs/           configuration.md, deploy.md and design notes (interactive-review.md)
 test/           mirrors src/
 ```
 

@@ -14,7 +14,9 @@ It is the successor of the Actions-based reviewer in CycleIQ/bldc
 (`.github/ai-review/`) and runs as one Node process on a home server.
 
 **Status:** v1 deployed on the home lab. Deploying and releasing:
-[`docs/deploy.md`](docs/deploy.md).
+[`docs/deploy.md`](docs/deploy.md). Proposal for an interactive PR viewer
+with symbol hover cards and selection explanations:
+[`docs/interactive-review.md`](docs/interactive-review.md).
 
 The design notes on Diffinitely's role in a wider AI-assisted development
 workflow now live in [dkomeza/craft](https://github.com/dkomeza/craft)
