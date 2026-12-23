@@ -11,7 +11,10 @@ export type ConfigLookup =
 	| { kind: "ok"; path: string; config: RepoConfig }
 	| { kind: "invalid"; path: string; errors: string[] };
 
-function ownerAndName(repo: Repo): { owner: string; repo: string } {
+function ownerAndName(repo: Pick<Repo, "fullName">): {
+	owner: string;
+	repo: string;
+} {
 	const [owner = "", name = ""] = repo.fullName.split("/");
 	return { owner, repo: name };
 }
@@ -25,7 +28,7 @@ function isNotFound(e: unknown): boolean {
 /** A file's text at `ref`, or undefined if there is no such file. */
 export async function fetchText(
 	octokit: Octokit,
-	repo: Repo,
+	repo: Pick<Repo, "fullName">,
 	path: string,
 	ref: string,
 ): Promise<string | undefined> {
@@ -47,7 +50,7 @@ export async function fetchText(
 /** The repo's `.diffinitely.yml` from its default branch, first path that exists. */
 export async function fetchRepoConfig(
 	octokit: Octokit,
-	repo: Repo,
+	repo: Pick<Repo, "fullName" | "defaultBranch">,
 ): Promise<ConfigLookup> {
 	for (const path of CONFIG_PATHS) {
 		const text = await fetchText(octokit, repo, path, repo.defaultBranch);

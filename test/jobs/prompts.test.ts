@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { fill, loadPrompts } from "../../src/jobs/index.ts";
 
@@ -18,6 +19,12 @@ describe("prompts", () => {
 			fill(p.reply, { REPO: "", CONTEXT_DIR: "", GUIDE: "", INSTRUCTIONS: "" }),
 		).not.toThrow();
 		expect(p.guide).toContain("## Severity");
+	});
+
+	it("ships an explain template that takes the values of a page", async () => {
+		const explain = await readFile("prompts/explain.md", "utf8");
+		const filled = fill(explain, { REPO: "o/a", CONTEXT_DIR: "/ctx" });
+		expect(filled).not.toContain("{{");
 	});
 
 	it("fills values literally and rejects unknown keys", () => {

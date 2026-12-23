@@ -2,6 +2,7 @@
 
 export {
 	createWorkspace,
+	type FoundLine,
 	sweepWorkspaces,
 	type Workspace,
 } from "./checkout.ts";
