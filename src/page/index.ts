@@ -1,4 +1,4 @@
-/** The PR reading page: a PR's diff and checked explanations of its names. Pure. */
+/** The PR reading page: a diff whose names open explanations. Pure. */
 
 export { type FileDiff, parseDiff } from "./diff.ts";
 export {
@@ -8,3 +8,4 @@ export {
 	pageOutputSchema,
 	placePaths,
 } from "./explanations.ts";
+export { type PageInput, renderPage } from "./render.ts";
