@@ -173,3 +173,16 @@ function squash(text: string): string {
 function plainWords(text: string): string {
 	return (text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []).join(" ");
 }
+
+/** The popup for a name in a file; one made for that file wins. */
+export function popupFinder(
+	popups: readonly Popup[],
+): (name: string, path: string) => number | undefined {
+	const inFile = new Map<string, number>();
+	const anywhere = new Map<string, number>();
+	popups.forEach((p, i) => {
+		if (p.onlyInFile !== null) inFile.set(`${p.onlyInFile}\n${p.name}`, i);
+		else if (!anywhere.has(p.name)) anywhere.set(p.name, i);
+	});
+	return (name, path) => inFile.get(`${path}\n${name}`) ?? anywhere.get(name);
+}
