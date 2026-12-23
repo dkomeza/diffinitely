@@ -23,6 +23,27 @@ workflow now live in [dkomeza/craft](https://github.com/dkomeza/craft)
 ([What should we do with the time AI saves us?](https://github.com/dkomeza/craft/blob/main/docs/ai-development-stack.md)
 and [Portable development workflows](https://github.com/dkomeza/craft/blob/main/docs/portable-development-workflows.md)).
 
+## Reading page
+
+```sh
+pnpm page https://github.com/owner/repo/pull/123
+```
+
+Writes one HTML file to `data/pages/` (under `DATA_DIR` if set) and prints its
+path. It shows the PR's diff; pointing at a dotted name opens a popup with
+what it does, what changed, why, and where it is used. It takes a few minutes
+and one Claude session, and it posts nothing to GitHub.
+
+Claude writes the explanations. The code in them is read from the PR's
+commit: a place that isn't in the code is left out, and so is a reason whose
+quote isn't in the PR, its discussion or the code. A text search adds the
+other lines with the same name, in case Claude missed a use.
+
+It runs as you: it uses `GH_TOKEN` or your `gh` login, and
+`CLAUDE_CODE_OAUTH_TOKEN` or your Claude Code login. The model, effort, caps
+and ignored files come from the repo's `.diffinitely.yml`. The file holds the
+PR's code, so treat it like the repository.
+
 ## Endpoints
 
 - `POST /webhook`: GitHub deliveries, checked against `GITHUB_WEBHOOK_SECRET`

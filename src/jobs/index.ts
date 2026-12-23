@@ -6,6 +6,7 @@ import { runReply } from "./reply.ts";
 import { runReview } from "./review.ts";
 
 export type { JobDeps, PrApi } from "./deps.ts";
+export { buildPage, type PageDeps } from "./page.ts";
 export { fill, loadPrompts, type Prompts } from "./prompts.ts";
 export { MAX_REPLIES } from "./reply.ts";
 

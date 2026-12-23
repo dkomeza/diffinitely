@@ -4,12 +4,17 @@ import {
 	mkdtempSync,
 	readFileSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createWorkspace, sweepWorkspaces } from "../../src/workspace/index.ts";
+import {
+	createWorkspace,
+	sweepWorkspaces,
+	type Workspace,
+} from "../../src/workspace/index.ts";
 
 const TOKEN = "ghs_not_a_real_token_0123456789";
 let tmp: string;
@@ -122,6 +127,47 @@ describe("createWorkspace", () => {
 			createWorkspace(options({ jobId: 5, signal: job.signal })),
 		).rejects.toThrow();
 		expect(existsSync(join(tmp, "work", "job-5"))).toBe(false);
+	});
+});
+
+describe("reading the commit", () => {
+	let ws: Workspace;
+	beforeAll(async () => {
+		writeFileSync(join(source, "b.c"), "int walk(void);\nint walker;\n");
+		writeFileSync(join(source, "it's café.c"), "\twalk(); // a:1\n");
+		symlinkSync("/etc/hostname", join(source, "link"));
+		git(source, "add", ".");
+		git(source, "commit", "--quiet", "-m", "third");
+		ws = await createWorkspace(
+			options({ jobId: 7, sha: git(source, "rev-parse", "HEAD") }),
+		);
+	});
+	afterAll(() => ws.dispose());
+
+	it("reads a file, and nothing for a path that isn't one", async () => {
+		expect(await ws.read("b.c")).toBe("int walk(void);\nint walker;\n");
+		expect(await ws.read("missing.c")).toBeUndefined();
+		expect(await ws.read("../source/b.c")).toBeUndefined();
+	});
+
+	it("doesn't follow a symlink out of the checkout", async () => {
+		expect(await ws.read("link")).toBe("/etc/hostname");
+	});
+
+	it("finds whole words only, in files with any name", async () => {
+		expect(await ws.search(["walk"])).toEqual([
+			{ path: "b.c", line: 1, text: "int walk(void);" },
+			{ path: "it's café.c", line: 1, text: "\twalk(); // a:1" },
+		]);
+	});
+
+	it("finds nothing for an unknown name or no names", async () => {
+		expect(await ws.search(["run"])).toEqual([]);
+		expect(await ws.search([])).toEqual([]);
+	});
+
+	it("takes a name that looks like an option as text", async () => {
+		expect(await ws.search(["--open-files-in-pager=x"])).toEqual([]);
 	});
 });
 

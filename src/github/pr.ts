@@ -113,7 +113,7 @@ export class PrClient {
 
 	constructor(
 		octokit: Octokit,
-		repo: Repo,
+		repo: Pick<Repo, "fullName">,
 		pr: number,
 		secrets: readonly string[],
 	) {

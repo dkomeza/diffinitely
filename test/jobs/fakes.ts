@@ -148,6 +148,8 @@ export function harness(): Harness {
 			writeContext: async (f) => {
 				Object.assign(context, f);
 			},
+			read: async () => undefined,
+			search: async () => [],
 			dispose: async () => {
 				disposed = true;
 			},

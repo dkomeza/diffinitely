@@ -11,8 +11,14 @@ export type Workspace = {
 	/** Context files for the session, outside the checkout. */
 	context: string;
 	writeContext(files: Record<string, string>): Promise<void>;
+	/** A file's text in the commit, or undefined if there is none. */
+	read(path: string): Promise<string | undefined>;
+	/** Every line in the commit that contains one of the names as a whole word. */
+	search(names: readonly string[]): Promise<FoundLine[]>;
 	dispose(): Promise<void>;
 };
+
+export type FoundLine = { path: string; line: number; text: string };
 
 type Options = {
 	/** Where workspaces live, such as `<DATA_DIR>/work`. */
@@ -21,7 +27,7 @@ type Options = {
 	/** `owner/name`. */
 	repo: string;
 	sha: string;
-	/** An installation token; it is passed to git in the environment only. */
+	/** A GitHub token; it is passed to git in the environment only. */
 	token: string;
 	signal: AbortSignal;
 	/** Tests point this at a local repository. */
@@ -58,7 +64,7 @@ export async function createWorkspace(opts: Options): Promise<Workspace> {
 		run("git", ["-C", checkout, ...args], {
 			env,
 			signal: opts.signal,
-			maxBuffer: 16 * 1024 * 1024,
+			maxBuffer: 64 * 1024 * 1024,
 		});
 	try {
 		await git("init", "--quiet");
@@ -89,6 +95,33 @@ export async function createWorkspace(opts: Options): Promise<Workspace> {
 				await writeFile(path, text);
 			}
 		},
+		// From the commit, not the files on disk: a symlink in the PR could
+		// point outside the checkout.
+		async read(path) {
+			try {
+				return (await git("cat-file", "blob", `HEAD:${path}`)).stdout;
+			} catch (e) {
+				opts.signal.throwIfAborted();
+				if (exitCode(e) === 128) return undefined;
+				throw e;
+			}
+		},
+		async search(names) {
+			if (names.length === 0) return [];
+			const patterns = names.flatMap((name) => ["-e", name]);
+			try {
+				const { stdout } = await git(
+					...["grep", "-I", "-n", "-z", "--word-regexp", "--fixed-strings"],
+					...patterns,
+					"HEAD",
+				);
+				return stdout.split("\n").flatMap(parseFoundLine);
+			} catch (e) {
+				// git grep exits with 1 when nothing matches.
+				if (exitCode(e) === 1) return [];
+				throw e;
+			}
+		},
 		async dispose() {
 			await rm(dir, { recursive: true, force: true });
 		},
@@ -99,6 +132,25 @@ export async function createWorkspace(opts: Options): Promise<Workspace> {
 export async function sweepWorkspaces(root: string): Promise<void> {
 	await rm(root, { recursive: true, force: true });
 	await mkdir(root, { recursive: true });
+}
+
+/** `HEAD:<path>\0<line>\0<text>`, as `git grep -n -z` prints it. */
+function parseFoundLine(raw: string): FoundLine[] {
+	const [file, line, ...text] = raw.split("\0");
+	if (file === undefined || line === undefined || text.length === 0) return [];
+	return [
+		{
+			path: file.slice("HEAD:".length),
+			line: Number(line),
+			text: text.join("\0"),
+		},
+	];
+}
+
+function exitCode(e: unknown): unknown {
+	return typeof e === "object" && e !== null && "code" in e
+		? e.code
+		: undefined;
 }
 
 function gitError(e: unknown, token: string): string {

@@ -11,6 +11,7 @@
 	"scripts": {
 		"start": "node src/main.ts",
 		"dev": "node --watch --env-file-if-exists=.env src/main.ts",
+		"page": "node --env-file-if-exists=.env src/page-command.ts",
 		"typecheck": "tsc",
 		"lint": "biome check",
 		"fix": "biome check --write",

@@ -36,7 +36,8 @@ export type SessionResult<T> =
 type QueryFn = (params: { prompt: string; options: Options }) => Query;
 
 type RunnerOptions = {
-	oauthToken: string;
+	/** Undefined uses the login of the Claude CLI in `HOME`. */
+	oauthToken: string | undefined;
 	log: Logger;
 	/** Replaces the SDK's `query`; tests use it so that no Claude runs. */
 	query?: QueryFn;
@@ -122,9 +123,13 @@ function sessionOptions<T>(
 }
 
 /** The env replaces the service's own, which holds the GitHub key. */
-export function claudeEnv(oauthToken: string): Record<string, string> {
+export function claudeEnv(
+	oauthToken: string | undefined,
+): Record<string, string> {
 	const env: Record<string, string> = {
-		CLAUDE_CODE_OAUTH_TOKEN: oauthToken,
+		...(oauthToken === undefined
+			? {}
+			: { CLAUDE_CODE_OAUTH_TOKEN: oauthToken }),
 		DISABLE_AUTOUPDATER: "1",
 		CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
 	};

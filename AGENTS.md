@@ -16,6 +16,7 @@ pnpm install
 pnpm check        # must pass before every PR: typecheck, lint + format, tests
 pnpm fix          # formatting and safe lint fixes
 pnpm test -- test/env.test.ts   # one file
+pnpm page <PR link>             # write the reading page of a PR to data/pages/
 ```
 
 Releases are `vX.Y.Z` tags: CI builds the image to GHCR and the home lab
@@ -31,17 +32,19 @@ imports end in `.ts`.
 
 ```
 src/
-  main.ts       wiring only
+  main.ts       wiring only: the service
+  page-command.ts  wiring only: `pnpm page`
   env.ts        service settings from env vars
   log.ts        pino logger
   engine/       PURE: review rules (verdict, scope, findings, markers, rendering, redaction)
   repo-config/  PURE: .diffinitely.yml schema, defaults, rule matching and merging
   events/       PURE: webhook payload -> job or skip
+  page/         PURE: the PR reading page: diff, checked explanations, HTML
   queue/        SQLite store and scheduler
   github/       App auth, webhook server, GitHub API calls
   claude/       Agent SDK sessions
   workspace/    temporary checkouts and context files
-  jobs/         review and reply jobs; the only module that uses all the others
+  jobs/         review and reply jobs and the page; the only module that uses all the others
 prompts/        prompt templates
 docs/           configuration.md, deploy.md and design notes (interactive-review.md)
 test/           mirrors src/
@@ -49,7 +52,7 @@ test/           mirrors src/
 
 ## Rules
 
-- **Pure core.** `engine/`, `repo-config/` and `events/` do no I/O: no
+- **Pure core.** `engine/`, `repo-config/`, `events/` and `page/` do no I/O: no
   `node:*` modules, no logger, no GitHub or Claude clients, and nothing
   from the I/O modules. Time and other inputs come in as arguments. Biome
   enforces the imports (`biome.json`, `noRestrictedImports`).
