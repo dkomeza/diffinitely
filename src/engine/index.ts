@@ -3,7 +3,12 @@
  * Pure: everything comes in as arguments, nothing is fetched or posted here.
  */
 
-export { commentableLines, type DiffLines, filterDiff } from "./diff.ts";
+export {
+	commentableLines,
+	type DiffLines,
+	filterDiff,
+	unquotePath,
+} from "./diff.ts";
 export {
 	blocks,
 	countBySeverity,

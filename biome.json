@@ -39,7 +39,12 @@
 	},
 	"overrides": [
 		{
-			"includes": ["src/engine/**", "src/repo-config/**", "src/events/**"],
+			"includes": [
+				"src/engine/**",
+				"src/repo-config/**",
+				"src/events/**",
+				"src/page/**"
+			],
 			"linter": {
 				"rules": {
 					"style": {
